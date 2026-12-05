@@ -6,6 +6,7 @@ umask 077
 cd "$(dirname "$0")"
 
 set -a
+# shellcheck disable=SC1091
 source .env
 set +a
 
@@ -68,6 +69,7 @@ backup_database() {
     log INFO "Uploaded $key"
 
     # List existing backups, oldest first
+    # shellcheck disable=SC2016
     objects=$(r2 s3api list-objects-v2 \
         --bucket "$R2_BUCKET" \
         --prefix "$prefix" \
