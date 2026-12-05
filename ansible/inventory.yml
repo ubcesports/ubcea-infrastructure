@@ -1,0 +1,5 @@
+all:
+  hosts:
+    ubcea:
+      ansible_host: "{{ lookup('env', 'VPS_HOST', default=undef()) }}"
+      ansible_user: deploy
