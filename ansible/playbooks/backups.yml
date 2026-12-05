@@ -1,0 +1,73 @@
+- name: Configure PostgreSQL backups
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Install backup dependencies
+      ansible.builtin.apt:
+        name:
+          - awscli
+          - gnupg
+          - cron
+          - util-linux
+          - tzdata
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create backup directory
+      ansible.builtin.file:
+        path: /opt/backups/postgres
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Copy backup scripts
+      ansible.builtin.copy:
+        src: "../../backups/postgres/{{ item }}"
+        dest: "/opt/backups/postgres/{{ item }}"
+        owner: root
+        group: root
+        mode: "0700"
+      loop:
+        - backup.sh
+        - restore.sh
+
+    - name: Create .env file if missing
+      ansible.builtin.copy:
+        src: ../../backups/postgres/.env.example
+        dest: /opt/backups/postgres/.env
+        owner: root
+        group: root
+        mode: "0600"
+        force: false
+      diff: false
+
+    - name: Create backup log file
+      ansible.builtin.file:
+        path: /var/log/postgres-backup.log
+        state: touch
+        owner: root
+        group: adm
+        mode: "0640"
+        access_time: preserve
+        modification_time: preserve
+
+    - name: Schedule daily PostgreSQL backups
+      ansible.builtin.cron:
+        name: PostgreSQL backups
+        user: root
+        minute: "0"
+        hour: "*"
+        job: >-
+          [ "$(TZ=America/Vancouver date +\%H)" = "19" ] &&
+          /usr/bin/flock -n /run/lock/postgres-backup.lock
+          /opt/backups/postgres/backup.sh
+          >> /var/log/postgres-backup.log 2>&1
+
+    - name: Ensure cron is running
+      ansible.builtin.systemd:
+        name: cron
+        state: started
+        enabled: true
