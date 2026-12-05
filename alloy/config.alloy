@@ -1,0 +1,224 @@
+//////////////////////////////////////////////////////////
+// UBCEA Observability Configuration
+//
+// Logs:    Grafana Cloud Loki
+// Metrics: Grafana Cloud Prometheus
+//////////////////////////////////////////////////////////
+
+
+//////////////////////////////////////////////////////////
+// 1. DOCKER DISCOVERY
+//////////////////////////////////////////////////////////
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+
+//////////////////////////////////////////////////////////
+// 2. LOG FILTERING AND LABELING
+//////////////////////////////////////////////////////////
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  // Only collect logs from explicitly enabled containers.
+  rule {
+    source_labels = [
+      "__meta_docker_container_label_com_ubcea_logs_enabled",
+    ]
+    regex  = "true"
+    action = "keep"
+  }
+
+  rule {
+    source_labels = [
+      "__meta_docker_container_label_com_docker_compose_service",
+    ]
+    target_label = "service"
+  }
+
+  rule {
+    source_labels = [
+      "__meta_docker_container_label_com_docker_compose_project",
+    ]
+    target_label = "project"
+  }
+
+  rule {
+    target_label = "environment"
+    replacement  = sys.env("DEPLOY_ENV")
+  }
+}
+
+
+//////////////////////////////////////////////////////////
+// 3. DOCKER LOG COLLECTION
+//////////////////////////////////////////////////////////
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.write.grafana_cloud.receiver]
+}
+
+
+//////////////////////////////////////////////////////////
+// 4. GRAFANA CLOUD LOKI
+//////////////////////////////////////////////////////////
+
+loki.write "grafana_cloud" {
+  endpoint {
+    url = sys.env("GCLOUD_HOSTED_LOGS_URL")
+
+    basic_auth {
+      username = sys.env("GCLOUD_HOSTED_LOGS_ID")
+      password = sys.env("GCLOUD_RW_API_KEY")
+    }
+  }
+}
+
+
+//////////////////////////////////////////////////////////
+// 5. HOST SYSTEM METRICS
+//////////////////////////////////////////////////////////
+
+prometheus.exporter.unix "system" {
+  procfs_path    = "/host/proc"
+  sysfs_path     = "/host/sys"
+  rootfs_path    = "/rootfs"
+  udev_data_path = "/rootfs/run/udev/data"
+
+  set_collectors = [
+    "cpu",
+    "meminfo",
+    "loadavg",
+    "filesystem",
+    "diskstats",
+    "netdev",
+    "netstat",
+    "netclass",
+    "stat",
+    "time",
+    "vmstat",
+    "pressure",
+    "sockstat",
+    "filefd",
+    "uname",
+    "os",
+  ]
+}
+
+prometheus.scrape "system" {
+  targets         = prometheus.exporter.unix.system.targets
+  scrape_interval = "30s"
+  job_name        = "node"
+  forward_to      = [prometheus.remote_write.grafana_cloud.receiver]
+}
+
+
+//////////////////////////////////////////////////////////
+// 6. DOCKER CONTAINER METRICS
+//////////////////////////////////////////////////////////
+
+prometheus.exporter.cadvisor "containers" {
+  docker_host                = "unix:///var/run/docker.sock"
+  docker_only                = true
+  housekeeping_interval      = "30s"
+  allow_dynamic_housekeeping = false
+  storage_duration           = "2m"
+
+  store_container_labels = false
+
+  allowlisted_container_labels = [
+    "com.docker.compose.service",
+    "com.docker.compose.project",
+  ]
+}
+
+prometheus.scrape "containers" {
+  targets         = prometheus.exporter.cadvisor.containers.targets
+  scrape_interval = "30s"
+  job_name        = "cadvisor"
+  forward_to      = [prometheus.relabel.containers.receiver]
+}
+
+
+//////////////////////////////////////////////////////////
+// 7. CONTAINER METRIC FILTERING AND LABELING
+//////////////////////////////////////////////////////////
+
+prometheus.relabel "containers" {
+  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+
+  // Drop container metrics without a Compose project.
+  // Preserve scrape-health metrics such as "up".
+  rule {
+    source_labels = [
+      "__name__",
+      "container_label_com_docker_compose_project",
+    ]
+    regex  = "container_.*;"
+    action = "drop"
+  }
+
+  // Keep useful metrics and reduce unnecessary series.
+  rule {
+    source_labels = ["__name__"]
+    regex         = "up|scrape_.*|container_(cpu_.*|memory_.*|network_.*|fs_.*|oom_events_total|start_time_seconds|last_seen|spec_memory_limit_bytes|spec_cpu_quota|spec_cpu_period)"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = [
+      "container_label_com_docker_compose_service",
+    ]
+    target_label = "service"
+  }
+
+  rule {
+    source_labels = [
+      "container_label_com_docker_compose_project",
+    ]
+    target_label = "project"
+  }
+
+  rule {
+    regex  = "container_label_com_docker_compose_(service|project)"
+    action = "labeldrop"
+  }
+}
+
+
+//////////////////////////////////////////////////////////
+// 8. ALLOY SELF-MONITORING
+//////////////////////////////////////////////////////////
+
+prometheus.exporter.self "alloy" {}
+
+prometheus.scrape "alloy" {
+  targets         = prometheus.exporter.self.alloy.targets
+  scrape_interval = "60s"
+  job_name        = "alloy"
+  forward_to      = [prometheus.remote_write.grafana_cloud.receiver]
+}
+
+
+//////////////////////////////////////////////////////////
+// 9. GRAFANA CLOUD PROMETHEUS
+//////////////////////////////////////////////////////////
+
+prometheus.remote_write "grafana_cloud" {
+  external_labels = {
+    environment = sys.env("DEPLOY_ENV"),
+  }
+
+  endpoint {
+    url = sys.env("GCLOUD_HOSTED_METRICS_URL")
+
+    basic_auth {
+      username = sys.env("GCLOUD_HOSTED_METRICS_ID")
+      password = sys.env("GCLOUD_RW_API_KEY")
+    }
+  }
+}
