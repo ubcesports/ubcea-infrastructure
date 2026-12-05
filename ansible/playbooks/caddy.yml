@@ -34,9 +34,16 @@
         dest: /opt/caddy/.env
         owner: root
         group: root
-        mode: "0600"
+        mode: "0640"
         force: false
       diff: false
+
+    - name: Ensure .env permissions
+      ansible.builtin.file:
+        path: /opt/caddy/.env
+        owner: root
+        group: docker
+        mode: "0640"
 
     - name: Validate Caddy configuration
       ansible.builtin.command:
