@@ -2,3 +2,4 @@
 - import_playbook: fail2ban.yml
 - import_playbook: caddy.yml
 - import_playbook: backups.yml
+- import_playbook: alloy.yml

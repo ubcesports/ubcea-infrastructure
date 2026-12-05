@@ -1,0 +1,38 @@
+name: alloy
+
+services:
+  alloy:
+    image: grafana/alloy:latest
+    container_name: ubcea-alloy
+    restart: unless-stopped
+
+    privileged: true
+    pid: host
+    network_mode: host
+
+    env_file:
+      - .env
+
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy/data
+
+      # Docker discovery and container metrics
+      - /var/run:/var/run:rw
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+      - /sys:/sys:ro
+
+      # Host system metrics
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro,rslave
+
+    command:
+      - run
+      - --server.http.listen-addr=127.0.0.1:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+
+volumes:
+  alloy-data:

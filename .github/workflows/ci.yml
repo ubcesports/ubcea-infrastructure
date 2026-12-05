@@ -40,27 +40,34 @@ jobs:
             ansible-playbook "$playbook" --syntax-check || exit 1
           done
 
-      - name: Prepare dummy Caddy environment
+      - name: Prepare dummy environment files
         run: |
-          sudo mkdir -p /opt/caddy
+          sudo mkdir -p /opt/caddy/conf
           sudo cp networking/caddy/.env.example /opt/caddy/.env
+          sudo cp networking/caddy/Caddyfile /opt/caddy/conf/Caddyfile
 
-      - name: Validate Docker Compose
+          mkdir -p /tmp/alloy
+          cp alloy/compose.yml alloy/config.alloy /tmp/alloy/
+          cp alloy/.env.example /tmp/alloy/.env
+
+      - name: Validate Docker Compose files
         run: |
-          docker compose \
-            -f networking/caddy/compose.yml \
-            config --quiet
+          docker compose -f networking/caddy/compose.yml config --quiet
+          docker compose -f /tmp/alloy/compose.yml config --quiet
 
       - name: Validate Caddyfile
         run: |
-            sudo mkdir -p /opt/caddy/conf
-            sudo cp networking/caddy/Caddyfile /opt/caddy/conf/Caddyfile
-
-            docker compose -f networking/caddy/compose.yml \
+          docker compose -f networking/caddy/compose.yml \
             run --rm --no-deps caddy \
             caddy validate --config /etc/caddy/Caddyfile
 
+      - name: Validate Alloy configuration
+        run: |
+          docker compose -f /tmp/alloy/compose.yml \
+            run --rm --no-deps alloy \
+            validate /etc/alloy/config.alloy
+
       - name: Validate shell scripts
         run: |
-          find . -type f -name '*.sh' \
-            -exec shellcheck {} +
+          find . -type f -name '*.sh' -print0 | xargs -0 -r bash -n
+          find . -type f -name '*.sh' -print0 | xargs -0 -r shellcheck
