@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate infrastructure
+    runs-on: ubuntu-latest
+
+    env:
+      VPS_HOST: 127.0.0.1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible
+        run: pip install ansible
+
+      - name: Install Ansible collections
+        working-directory: ansible
+        run: ansible-galaxy collection install -r requirements.yml
+
+      - name: Validate Ansible playbooks
+        working-directory: ansible
+        run: |
+          for playbook in playbooks/*.yml; do
+            ansible-playbook "$playbook" --syntax-check || exit 1
+          done
+
+      - name: Prepare dummy Caddy environment
+        run: |
+          sudo mkdir -p /opt/caddy
+          sudo cp networking/caddy/.env.example /opt/caddy/.env
+
+      - name: Validate Docker Compose
+        run: |
+          docker compose \
+            -f networking/caddy/compose.yml \
+            config --quiet
+
+      - name: Validate Caddyfile
+        run: |
+            sudo mkdir -p /opt/caddy/conf
+            sudo cp networking/caddy/Caddyfile /opt/caddy/conf/Caddyfile
+
+            docker compose -f networking/caddy/compose.yml \
+            run --rm --no-deps caddy \
+            caddy validate --config /etc/caddy/Caddyfile
+
+      - name: Validate shell scripts
+        run: |
+          find . -type f -name '*.sh' \
+            -exec shellcheck {} +
