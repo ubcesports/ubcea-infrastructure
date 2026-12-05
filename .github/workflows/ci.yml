@@ -53,10 +53,11 @@ jobs:
 
       - name: Validate Caddyfile
         run: |
-          docker run --rm \
-            --env-file /opt/caddy/.env \
-            -v "$PWD/networking/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
-            caddy:2.10-alpine \
+            sudo mkdir -p /opt/caddy/conf
+            sudo cp networking/caddy/Caddyfile /opt/caddy/conf/Caddyfile
+
+            docker compose -f networking/caddy/compose.yml \
+            run --rm --no-deps caddy \
             caddy validate --config /etc/caddy/Caddyfile
 
       - name: Validate shell scripts
