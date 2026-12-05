@@ -6,13 +6,6 @@
       "type": "datasource",
       "pluginId": "prometheus",
       "pluginName": "Prometheus"
-    },
-    {
-      "name": "DS_LOKI",
-      "label": "Loki",
-      "type": "datasource",
-      "pluginId": "loki",
-      "pluginName": "Loki"
     }
   ],
   "title": "UBCEA - Docker Overview",
@@ -763,52 +756,6 @@
         "tooltip": {
           "mode": "multi"
         }
-      }
-    },
-    {
-      "id": 13,
-      "title": "Recent application logs",
-      "type": "logs",
-      "datasource": {
-        "type": "loki",
-        "uid": "${DS_LOKI}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 33,
-        "w": 24,
-        "h": 10
-      },
-      "description": "",
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "{environment=~\"$environment\",project=~\"$project\",service=~\"$service\"}",
-          "datasource": {
-            "type": "loki",
-            "uid": "${DS_LOKI}"
-          },
-          "legendFormat": "",
-          "instant": false,
-          "range": true,
-          "queryType": "range"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "showTime": true,
-        "showLabels": false,
-        "wrapLogMessage": true,
-        "sortOrder": "Descending",
-        "enableLogDetails": true
       }
     }
   ]
