@@ -34,7 +34,7 @@ backup_database() {
     local user="$2"
     local database="$3"
 
-    local prefix="postgres/$container/$database/"
+    local prefix="$container/$database/"
     local dump="$TMP_DIR/backup.dump"
     local encrypted="$dump.gpg"
     local key="${prefix}${TIMESTAMP}.dump.gpg"
