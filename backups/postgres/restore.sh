@@ -27,6 +27,10 @@ USER=$(docker exec "$CONTAINER" sh -c \
 
 echo "Downloading backup..."
 
+# R2 rejects the default checksum trailers sent by AWS CLI >= 2.23
+export AWS_REQUEST_CHECKSUM_CALCULATION=when_required
+export AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
+
 aws --endpoint-url "$R2_ENDPOINT" \
     s3 cp "s3://$R2_BUCKET/$KEY" "$TMP_DIR/backup.gpg"
 

@@ -10,6 +10,10 @@ set -a
 source .env
 set +a
 
+# R2 rejects the default checksum trailers sent by AWS CLI >= 2.23
+export AWS_REQUEST_CHECKSUM_CALCULATION=when_required
+export AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
+
 : "${AWS_ACCESS_KEY_ID:?Missing access key}"
 : "${AWS_SECRET_ACCESS_KEY:?Missing secret key}"
 : "${R2_ENDPOINT:?Missing R2 endpoint}"
