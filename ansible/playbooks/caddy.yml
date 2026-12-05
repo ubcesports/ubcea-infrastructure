@@ -1,0 +1,68 @@
+- name: Configure Caddy
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Create Caddy directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /opt/caddy
+        - /opt/caddy/conf
+        - /opt/caddy/data
+        - /opt/caddy/config
+
+    - name: Copy Docker Compose file
+      ansible.builtin.copy:
+        src: ../../networking/caddy/compose.yml
+        dest: /opt/caddy/compose.yml
+        mode: "0644"
+
+    - name: Copy Caddyfile
+      ansible.builtin.copy:
+        src: ../../networking/caddy/Caddyfile
+        dest: /opt/caddy/conf/Caddyfile
+        mode: "0644"
+        backup: true
+      notify: Reload Caddy
+
+    - name: Create .env file if missing
+      ansible.builtin.copy:
+        src: ../../networking/caddy/.env.example
+        dest: /opt/caddy/.env
+        owner: root
+        group: root
+        mode: "0640"
+        force: false
+      diff: false
+
+    - name: Ensure .env permissions
+      ansible.builtin.file:
+        path: /opt/caddy/.env
+        owner: root
+        group: docker
+        mode: "0640"
+
+    - name: Validate Caddy configuration
+      ansible.builtin.command:
+        cmd: >
+          docker compose -f /opt/caddy/compose.yml
+          run --rm --no-deps caddy
+          caddy validate
+          --config /etc/caddy/Caddyfile
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Ensure Caddy is running
+      community.docker.docker_compose_v2:
+        project_src: /opt/caddy
+        state: present
+
+  handlers:
+    - name: Reload Caddy
+      ansible.builtin.command:
+        cmd: >
+          docker exec caddy caddy reload
+          --config /etc/caddy/Caddyfile

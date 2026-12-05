@@ -1,0 +1,67 @@
+(common) {
+    encode zstd gzip
+    log {
+        output stdout
+        format json
+    }
+}
+
+(staging_auth) {
+    basic_auth {
+        {$STAGING_USERNAME} {$STAGING_PASSWORD}
+    }
+}
+
+# Portal
+
+app.ubcesports.ca {
+    import common
+
+    handle_path /api/* {
+        reverse_proxy 127.0.0.1:8080
+    }
+
+    reverse_proxy 127.0.0.1:3000
+}
+
+appstaging.ubcesports.ca {
+    import common
+    import staging_auth
+
+    handle_path /api/* {
+        reverse_proxy 127.0.0.1:8082
+    }
+
+    reverse_proxy 127.0.0.1:3002
+}
+
+# Public website
+
+ubcesports.ca, www.ubcesports.ca {
+    import common
+    reverse_proxy 127.0.0.1:3001
+}
+
+webstaging.ubcesports.ca {
+    import common
+    import staging_auth
+
+    reverse_proxy 127.0.0.1:3003
+}
+
+# Legacy applications
+
+loungeapp.ubcesports.ca {
+    import common
+
+    basic_auth {
+        {$LOUNGE_APP_USERNAME} {$LOUNGE_APP_PASSWORD}
+    }
+
+    reverse_proxy 127.0.0.1:3333
+}
+
+scheduler.ubcesports.ca {
+    import common
+    reverse_proxy 127.0.0.1:5679
+}
