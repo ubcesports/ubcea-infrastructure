@@ -43,6 +43,7 @@ backup_database() {
     local encrypted="$dump.gpg"
     local key="${prefix}${TIMESTAMP}.dump.gpg"
     local objects
+    local started=$SECONDS
 
     rm -f "$dump" "$encrypted"
 
@@ -101,7 +102,11 @@ backup_database() {
         log INFO "Deleted old backup ${backups[$i]}"
     done
 
-    log INFO "Backup successful: $container/$database"
+    local size
+    size=$(stat -c %s "$encrypted")
+
+    # size/duration are parsed by the Postgres Backups Grafana dashboard
+    log INFO "Backup successful: $container/$database size=$size duration=$((SECONDS - started))s"
 }
 
 log INFO "Starting PostgreSQL backups"
