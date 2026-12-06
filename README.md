@@ -58,6 +58,7 @@ flowchart TD
 | [`.github/workflows/`](.github/workflows/) | Infrastructure CI/CD |
 | [`ansible/`](ansible/) | Server configuration and automated deployment |
 | [`networking/caddy/`](networking/caddy/) | Reverse proxy and routing configuration |
+| [`networking/ssh/`](networking/ssh/) | SSH hardening configuration |
 | [`alloy/`](alloy/) | Logs and metrics collection |
 | [`grafana/dashboards/`](grafana/dashboards/) | Infrastructure and application dashboards |
 | [`backups/postgres/`](backups/postgres/) | Automated encrypted PostgreSQL backups and restoration |
