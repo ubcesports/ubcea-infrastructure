@@ -64,6 +64,21 @@ loki.source.docker "containers" {
 
 
 //////////////////////////////////////////////////////////
+// 3b. POSTGRES BACKUP LOG COLLECTION
+//////////////////////////////////////////////////////////
+
+loki.source.file "postgres_backup" {
+  targets = [{
+    "__path__"    = "/rootfs/var/log/postgres-backup.log",
+    "project"     = "backups",
+    "service"     = "postgres-backup",
+    "environment" = sys.env("DEPLOY_ENV"),
+  }]
+  forward_to = [loki.write.grafana_cloud.receiver]
+}
+
+
+//////////////////////////////////////////////////////////
 // 4. GRAFANA CLOUD LOKI
 //////////////////////////////////////////////////////////
 

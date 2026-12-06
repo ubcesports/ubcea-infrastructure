@@ -25,6 +25,10 @@ This installs dependencies, copies the scripts to `/opt/backups/postgres`, and c
 
 Then fill in `/opt/backups/postgres/.env` on the host. See [.env.example](.env.example). Generate the passphrase with `openssl rand -hex 32` and store it somewhere safe. Without it, backups can't be decrypted.
 
+## Monitoring
+
+Alloy ships `/var/log/postgres-backup.log` to Loki as `service="postgres-backup"`. The **UBCEA - Postgres Backups** Grafana dashboard ([json](../../grafana/dashboards/ubcea-postgres-backups.json)) is built from those lines, so keep the `Backup successful: <container>/<database> size=<bytes> duration=<n>s` format in `backup.sh` in sync with it.
+
 ## Manual backup
 
 ```bash
