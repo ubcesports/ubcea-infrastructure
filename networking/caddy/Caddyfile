@@ -1,3 +1,4 @@
+# dry-run test
 (common) {
     encode zstd gzip
     log {
