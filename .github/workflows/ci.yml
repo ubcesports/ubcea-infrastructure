@@ -75,6 +75,7 @@ jobs:
   plan:
     name: Ansible check (dry run)
     runs-on: ubuntu-latest
+    environment: production
 
     # Needs repo secrets, which aren't available to PRs from forks.
     if: >
