@@ -61,7 +61,7 @@
         minute: "0"
         hour: "*"
         job: >-
-          [ "$(TZ=America/Vancouver date +\%H)" = "20" ] &&
+          [ "$(TZ=America/Vancouver date +\%H)" = "19" ] &&
           /usr/bin/flock -n /run/lock/postgres-backup.lock
           /opt/backups/postgres/backup.sh
           >> /var/log/postgres-backup.log 2>&1
